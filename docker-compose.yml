@@ -1,0 +1,45 @@
+# docker-compose.yml - Local development infrastructure for Nexus
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nexus_dev
+      POSTGRES_PASSWORD: password123!
+      POSTGRES_DB: NexusPlatformDb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus_dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"   # AMQP protocol used by services
+      - "15672:15672" # Management UI (guest/guest)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.12.0
+    environment:
+      ES_JAVA_OPTS: "-Xms256m -Xmx256m"
+      xpack.security.enabled: false
+      discovery.type: single-node
+    ports:
+      - "9200:9234" # Note: Change to 9200 if needed for full ES stack
+
+volumes:
+  pg_data:

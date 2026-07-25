@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- Add references to internal modules/services -->
+  <ItemGroup>
+    <ProjectReference Include="..\CatalogService\CatalogService.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="[8.0.*, " />
+    <PackageReference Include="OpenIddict" Version="[6.0.*-preview.*" />
+  </ItemGroup>
+
+</Project>

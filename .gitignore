@@ -1,0 +1,21 @@
+# .NET
+bin/
+obj/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.tmp
+
+# Build artifacts
+!_timeout.txt
+_timeout.txt
+
+# Docker
+.dockerignore
+Dockerfile.lock.hashes
+
+# Logs
+*.log
+logs/
