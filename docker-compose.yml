@@ -12,6 +12,7 @@ services:
       - "5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
+      - ./infra/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U nexus_dev"]
       interval: 10s
@@ -39,7 +40,89 @@ services:
       xpack.security.enabled: false
       discovery.type: single-node
     ports:
-      - "9200:9234" # Note: Change to 9200 if needed for full ES stack
+      - "9200:9200" # Elasticsearch HTTP API
+
+  catalogservice:
+    build:
+      context: .
+      dockerfile: src/CatalogService/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_started
+    environment:
+      NEXUS_DB_PASSWORD: password123!
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=CatalogDb;Username=nexus_dev;Password=password123!"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+      Elasticsearch__Uri: "http://elasticsearch:9200"
+    ports:
+      - "5001:5001"
+
+  orderservice:
+    build:
+      context: .
+      dockerfile: src/OrderService/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NEXUS_DB_PASSWORD: password123!
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=OrderDb;Username=nexus_dev;Password=password123!"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+    ports:
+      - "5002:5002"
+
+  platform:
+    build:
+      context: .
+      dockerfile: src/Nexus.Platform/Dockerfile
+    depends_on:
+      - catalogservice
+      - orderservice
+    environment:
+      Jwt__Key: "dev-only-signing-key-change-me-in-production-32b"
+      ReverseProxy__Clusters__catalog-cluster__Destinations__catalog__Address: "http://catalogservice:5001"
+      ReverseProxy__Clusters__orders-cluster__Destinations__orders__Address: "http://orderservice:5002"
+    ports:
+      - "5000:5000"
+
+  # ---- Observability backend (Point 2: wire telemetry to a real collector) ----
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.108.0
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./infra/otel-collector-config.yaml:/etc/otel-collector-config.yaml:ro
+    ports:
+      - "4317:4317"   # OTLP gRPC (services export traces/metrics here)
+      - "4318:4318"   # OTLP HTTP
+    depends_on:
+      - loki
+      - prometheus
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./infra/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+
+  loki:
+    image: grafana/loki:3.0.0
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - loki
 
 volumes:
   pg_data:

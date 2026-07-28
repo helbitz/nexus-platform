@@ -16,50 +16,66 @@ jobs:
           POSTGRES_USER: nexus_dev
           POSTGRES_PASSWORD: password123!
           POSTGRES_DB: NexusPlatformDb
-        ports: [5432, 5432]
-        options: --health-cmd "pg_isready"
-
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexus_dev"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
       rabbitmq:
         image: rabbitmq:3-management-alpine
-        ports: [5672, 15672]
+        ports:
+          - 5672:5672
+          - 15672:15672
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Setup .NET SDK
-        uses: dlemstra/actions-dotnet-versions-xunit@master # Placeholder action reference; replace with official setup-.NET step
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      - name: Cache NuGet packages
-        run: |
-          mkdir -p ~/.nuget/packages
-          echo "::add-path=$HOME/.dotnet/tools" >> $GITHUB_ENV
-
       - name: Restore dependencies
-        run: dotnet restore --configfile ./NuGet.config || true # Placeholder until real config added
+        run: dotnet restore NexusPlatform.sln --configfile ./NuGet.config
 
       - name: Build solution
-        run: dotnet build src/Nexus.Platform.sln --configuration Release
+        run: dotnet build NexusPlatform.sln --configuration Release --no-restore
 
       - name: Run unit tests
-        run: |
-          cd tests/unit-tests/
-          dotnet test --no-restore --verbosity normal
+        run: dotnet test tests/unit-tests/Nexus.UnitTests.csproj --configuration Release --verbosity normal
 
-      - name: Upload artifacts (coverage reports, logs)
+      - name: Upload coverage artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: coverage-reports
           path: tests/**/coverage/
+          if-no-files-found: ignore
 
-  lint-and-validate-docs:
+  validate-docs:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout documentation changes
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Validate Mermaid diagrams (placeholder)
+      - name: Validate Mermaid diagram fences are balanced
         run: |
-          echo "✅ Documentation validated successfully"
+          status=0
+          for f in docs/*.md; do
+            opens=$(grep -c '```mermaid' "$f" || true)
+            total=$(grep -c '```' "$f" || true)
+            if [ "$opens" -eq 0 ]; then
+              echo "SKIP $f (no mermaid block)"
+              continue
+            fi
+            if [ $((total % 2)) -ne 0 ]; then
+              echo "FAIL $f: unbalanced code fences (found $total fences for $opens mermaid block(s))"
+              status=1
+            else
+              echo "OK   $f ($opens mermaid block(s))"
+            fi
+          done
+          exit $status
