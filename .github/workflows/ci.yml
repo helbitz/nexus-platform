@@ -140,6 +140,8 @@ jobs:
       - name: Install Playwright browsers
         working-directory: src/Nexus.Web
         run: npx playwright install --with-deps chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
 
       - name: Build Frontend
         working-directory: src/Nexus.Web
