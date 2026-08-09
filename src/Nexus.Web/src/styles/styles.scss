@@ -1,0 +1,279 @@
+// Typography & Base Elements
+@use './variables' as *;
+
+// Global resets and base styles
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+// Root font sizing for responsive rem units
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  font-family: $font-family-sans;
+  font-size: $font-size-base;
+  line-height: 1.5;
+  color: $gray-900;
+  background-color: $gray-50;
+  overflow-x: hidden;
+}
+
+// Heading styles
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.5rem 0;
+  color: $gray-900;
+}
+
+h1 { font-size: 2.25rem; }
+h2 { font-size: 1.875rem; }
+h3 { font-size: 1.5rem; }
+h4 { font-size: 1.25rem; }
+h5 { font-size: 1.125rem; }
+h6 { font-size: 1rem; }
+
+// Paragraph styles
+p {
+  margin: 0 0 1rem 0;
+}
+
+// Link styles
+a {
+  color: $primary-600;
+  text-decoration: none;
+  transition: color $transition-fast;
+
+  &:hover {
+    color: $primary-700;
+    text-decoration: underline;
+  }
+}
+
+// Button base styles
+button {
+  font-family: inherit;
+  font-size: inherit;
+  border: none;
+  cursor: pointer;
+  transition: background-color $transition-fast, opacity $transition-fast;
+}
+
+// Utility classes
+.text-muted { color: $gray-500; }
+.text-success { color: $success-500; }
+.text-warning { color: $warning-500; }
+.text-error { color: $error-500; }
+.text-info { color: $info-500; }
+
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+
+.text-sm { font-size: $font-size-sm; }
+.text-base { font-size: $font-size-base; }
+.text-lg { font-size: $font-size-lg; }
+.text-xl { font-size: $font-size-xl; }
+
+// Layout helpers
+.container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.flex { display: flex; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.flex-gap { display: flex; gap: 1rem; }
+
+.items-center { align-items: center; }
+.gap-sm { gap: 0.5rem; }
+.gap { gap: 1rem; }
+.gap-lg { gap: 1.5rem; }
+
+// Card styles
+.card {
+  background: #fff;
+  border-radius: $border-radius;
+  box-shadow: $shadow;
+  border: 1px solid $gray-200;
+  padding: 1.5rem;
+  transition: box-shadow $transition-fast;
+
+  &:hover {
+    box-shadow: $shadow-md;
+  }
+}
+
+// Badge styles
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.badge-success { background: #dcfce7; color: $success-700; }
+.badge-warning { background: #fef3c7; color: $warning-800; }
+.badge-error { background: #fee2e2; color: $error-700; }
+.badge-info { background: #dbeafe; color: $info-700; }
+.badge-neutral { background: $gray-100; color: $gray-700; }
+
+// Table styles
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th, td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid $gray-200;
+  }
+
+  th {
+    font-weight: 600;
+    color: $gray-600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  tbody tr:hover {
+    background-color: $gray-50;
+  }
+}
+
+// Form elements
+.form-group {
+  margin-bottom: 1rem;
+
+  label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: $gray-700;
+    margin-bottom: 0.25rem;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid $gray-300;
+    border-radius: $border-radius-sm;
+    font-size: $font-size-base;
+    transition: border-color $transition-fast, box-shadow $transition-fast;
+
+    &:focus {
+      outline: none;
+      border-color: $primary-500;
+      box-shadow: 0 0 0 3px rgba(124, 54, 237, 0.15);
+    }
+  }
+}
+
+// Spinner (CSS-only)
+.spinner {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid $gray-200;
+  border-top-color: $primary-600;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+// Scrollbar styling
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: $gray-100;
+}
+
+::-webkit-scrollbar-thumb {
+  background: $gray-300;
+  border-radius: 4px;
+
+  &:hover {
+    background: $gray-400;
+  }
+}
+
+// Dark Theme Overrides
+.dark-theme {
+  --bg-primary: #0f172a;
+  --bg-secondary: #1e293b;
+  --bg-tertiary: #334159;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --border-color: #334159;
+  --card-bg: #1e293b;
+  --input-bg: #0f172a;
+  --input-border: #475569;
+
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+  }
+
+  .card,
+  .chart-card,
+  .table-card {
+    background: var(--card-bg);
+    border-color: var(--border-color);
+  }
+
+  .data-table {
+    thead {
+      background: var(--bg-secondary);
+      th { color: var(--text-secondary); }
+    }
+    tbody {
+      tr:hover { background-color: var(--bg-tertiary); }
+      td { border-bottom-color: var(--border-color); }
+    }
+  }
+
+  input, select, textarea {
+    background: var(--input-bg);
+    border-color: var(--input-border);
+    color: var(--text-primary);
+  }
+
+  a {
+    color: #c4b5fd;
+    &:hover { color: #a78afe; }
+  }
+
+  h1, h2, h3, h4, h5, h6 { color: var(--text-primary); }
+  .badge { 
+    &.badge-neutral { background: #334159; color: var(--text-primary); }
+  }
+
+  .loading-overlay {
+    background: rgba(15, 23, 42, 0.9);
+  }
+
+  .notification-toast {
+    background: var(--card-bg);
+  }
+}

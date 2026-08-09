@@ -4,10 +4,16 @@ using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.IdentityModel.Tokens;
 using Yarp.ReverseProxy;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Bind to all interfaces (0.0.0.0) so the container port is reachable from
+// outside the container. CreateSlimBuilder otherwise honours the aspnet base
+// image's HTTP_PORTS env and binds to loopback only.
+builder.WebHost.UseUrls("http://0.0.0.0:5000");
 
 // --- JWT authentication (dev signing key; replace with Azure Key Vault / real
 //     issuer validation in production per the architecture docs) ---
@@ -55,6 +61,18 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// --- Serve the Angular SPA (built into wwwroot) when present ---
+// The SPA talks to the gateway itself (same origin), so the browser never needs
+// to know about the downstream microservices. API routes (/auth/*, /catalog/*,
+// /orders/*) are handled by the endpoints/proxy below; everything else falls
+// back to index.html for client-side routing.
+var wwwroot = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+if (Directory.Exists(wwwroot))
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+
 // Dev-only token issuer so the gateway is exercisable without an external IdP.
 // POST /auth/token { "sub": "user-123" } -> { "token": "..." }
 app.MapPost("/auth/token", (TokenRequest request) =>
@@ -78,19 +96,51 @@ app.MapPost("/auth/token", (TokenRequest request) =>
 // Health check for the gateway itself.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "Nexus.Platform" }));
 
-// Root welcome message (public). Real API traffic goes through the proxied
-// /catalog/* and /orders/* routes below, which require authentication.
-app.MapGet("/", () => Results.Ok(new
-{
-    service = "Nexus.Platform",
-    message = "Authenticate via POST /auth/token, then call /catalog/* and /orders/*.",
-}));
+// The Angular SPA (served from wwwroot) now owns the site root "/". The SPA
+// fallback MapGet below returns index.html for all non-API GETs, so no explicit
+// root endpoint is needed here.
 
 // All proxied routes require an authenticated caller (per the RBAC design in the
 // docs). Public endpoints (token issuer, health, root) are mapped above, outside
 // the proxy. YARP's active health checks keep the gateway resilient if a
 // downstream service is temporarily unavailable.
 app.MapReverseProxy();
+
+// --- SPA fallback ---
+// Any GET that isn't a known API route and isn't a static file gets index.html
+// so the Angular router can handle client-side navigation. Real files under
+// wwwroot (js/css/ico/etc.) are served directly; everything else gets index.html.
+// API prefixes (/catalog, /orders, /auth, /health) are excluded so they keep
+// flowing to the proxy/endpoints above.
+if (Directory.Exists(wwwroot))
+{
+    var contentTypeProvider = new FileExtensionContentTypeProvider();
+    app.MapGet("{*path:regex(^(?!catalog|orders|auth|health).*$)}", async (HttpContext ctx) =>
+    {
+        if (ctx.Request.Method != HttpMethods.Get)
+            return;
+
+        // Serve a concrete static asset if it exists on disk.
+        var requested = ctx.Request.Path.Value?.TrimStart('/') ?? string.Empty;
+        var assetPath = Path.Combine(wwwroot, requested.Replace('/', Path.DirectorySeparatorChar));
+        if (!string.IsNullOrEmpty(requested) && File.Exists(assetPath))
+        {
+            if (!contentTypeProvider.TryGetContentType(assetPath, out var ct))
+                ct = "application/octet-stream";
+            ctx.Response.ContentType = ct;
+            await ctx.Response.SendFileAsync(assetPath);
+            return;
+        }
+
+        // Otherwise hand the route to the SPA shell.
+        var index = Path.Combine(wwwroot, "index.html");
+        if (File.Exists(index))
+        {
+            ctx.Response.ContentType = "text/html; charset=utf-8";
+            await ctx.Response.SendFileAsync(index);
+        }
+    });
+}
 
 app.Run();
 

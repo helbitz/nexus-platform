@@ -19,6 +19,10 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     {
         base.OnModelCreating(modelBuilder);
 
+        // Domain events (MediatR INotification records) are dispatched in memory
+        // and must never be persisted; keep EF from discovering them as entities.
+        modelBuilder.Ignore<Nexus.Kernel.DomainEvent>();
+
         var assembly = typeof(ApplicationDbContext).Assembly;
         modelBuilder.ApplyConfigurationsFromAssembly(assembly);
     }

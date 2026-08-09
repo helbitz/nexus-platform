@@ -1,0 +1,40 @@
+.main-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f8fafc;
+}
+
+.content-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin-left: 70px; /* collapsed sidebar width */
+  transition: margin-left 300ms ease;
+}
+
+.sidebar-collapsed .content-wrapper {
+  margin-left: 70px;
+}
+
+.sidebar-expanded .content-wrapper {
+  margin-left: 260px;
+}
+
+.main-content {
+  flex: 1;
+  padding: 2rem;
+  overflow-y: auto;
+}
+
+// Mobile
+@media (max-width: 768px) {
+  .content-wrapper {
+    margin-left: 0;
+  }
+  
+  .sidebar-collapsed .content-wrapper,
+  .sidebar-expanded .content-wrapper {
+    margin-left: 0;
+  }
+}

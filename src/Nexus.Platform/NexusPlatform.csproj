@@ -6,10 +6,22 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <!-- Add references to internal modules/services -->
-  <ItemGroup>
-    <ProjectReference Include="..\CatalogService\CatalogService.csproj" />
-  </ItemGroup>
+  <!-- The gateway is a YARP reverse proxy: it reaches Catalog/Order over HTTP
+       at runtime, so it needs no compile-time project reference to them. -->
+
+  <!-- Build the Angular SPA into wwwroot so it is served by the gateway.
+       This target runs after the .NET build and before the publish. -->
+  <Target Name="BuildAngularFrontend"
+          BeforeTargets="ComputeEmittedFilesCore"
+          Condition="Exists('..\Nexus.Web\src\main.ts')">
+    <Exec Command="npm run build -- --configuration production --aot"
+          WorkingDirectory="..\Nexus.Web" />
+    <ItemGroup>
+      <None Include="..\Nexus.Web\dist\Nexus.Web\**\*"
+            Pack="false"
+            CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.0" />

@@ -1,0 +1,52 @@
+.catalog-layout {
+  display: flex;
+  gap: 2rem;
+}
+
+.catalog-nav {
+  flex-shrink: 0;
+  background: #fff;
+  border-radius: 12px;
+  padding: 0.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  border: 1px solid #e2e8f0;
+  height: fit;
+
+  a {
+    display: block;
+    padding: 0.6rem 1rem;
+    border-radius: 8px;
+    color: #64748b;
+    text-decoration: none;
+    font-size: 0.85rem;
+    transition: all 150ms ease;
+
+    &:hover {
+      background: #f1f5f9;
+      color: #374151;
+    }
+
+    &.active {
+      background: rgba(139, 92, 246, 0.1);
+      color: #6d28d9;
+      font-weight: 600;
+    }
+  }
+}
+
+.catalog-content {
+  flex: 1;
+}
+
+@media (max-width: 768px) {
+  .catalog-layout {
+    flex-direction: column;
+  }
+
+  .catalog-nav {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 0.5rem;
+  }
+}

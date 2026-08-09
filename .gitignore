@@ -3,6 +3,7 @@ bin/
 obj/
 
 # IDE
+.vs/
 .vscode/
 .idea/
 *.swp
@@ -19,3 +20,12 @@ Dockerfile.lock.hashes
 # Logs
 *.log
 logs/
+
+# Test results
+**/test-results/
+**/*.trx
+**/*.TestResults/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,159 @@
+.advanced-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+
+  .active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+
+    .filter-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem 0.75rem;
+      background: #eceef0;
+      border-radius: 16px;
+      font-size: 0.8rem;
+      color: #495057;
+
+      button {
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        color: #6c757d;
+      }
+    }
+  }
+
+  .filter-panel {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    padding: 1rem;
+    min-width: 300px;
+    display: none;
+
+    &.active {
+      display: block;
+    }
+
+    .filter-row {
+      margin-bottom: 0.75rem;
+
+      &:last-child {
+        margin-bottom: 1rem;
+      }
+
+      label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        color: #495057;
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 0.4rem 0.5rem;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        font-size: 0.85rem;
+      }
+
+      .range-inputs {
+        display: flex;
+        gap: 0.25rem;
+
+        input {
+          flex: 1;
+        }
+      }
+    }
+
+    .filter-actions {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: flex-end;
+    }
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 150ms ease;
+
+    &:hover {
+      opacity: 0.9;
+    }
+
+    &-sm {
+      padding: 0.25rem 0.5rem;
+      font-size: 0.8rem;
+    }
+
+    &-primary {
+      background: #8b5cf6;
+      color: #fff;
+      border-color: #8b5cf6;
+    }
+
+    &-secondary {
+      background: #f8fafc;
+      color: #475569;
+      border-color: #e2e8f0;
+    }
+  }
+}
+
+// Dark theme
+.dark-theme .advanced-filter {
+  .active-filters {
+    .filter-tag {
+      background: #334159;
+      color: #cbd5e1;
+    }
+  }
+
+  .filter-panel {
+    background: #1e293b;
+    border-color: #334159;
+
+    .filter-row {
+      label {
+        color: #cbd5e1;
+      }
+
+      input,
+      select {
+        background: #0f172a;
+        border-color: #334159;
+        color: #e2e8f0;
+      }
+    }
+  }
+
+  .btn {
+    &-secondary {
+      background: #334159;
+      color: #cbd5e1;
+      border-color: #475569;
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Nexus Platform",
+  "short_name": "Nexus",
+  "description": "E-commerce management platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#8b5cf6",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "any",
+      "type": "image/x-icon"
+    }
+  ]
+}

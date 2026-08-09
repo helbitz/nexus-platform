@@ -10,6 +10,11 @@ public sealed record Address(
     string PostalCode,
     string Country) : IValueObject<Address>
 {
+    // Parameterless constructor for EF Core materialization (same reason as
+    // Money/VariantValueObject: disambiguates the primary constructor from the
+    // record's synthesized copy constructor so the model can build).
+    private Address() : this("", "", "", "", "") { }
+
     /// <inheritdoc />
     public void Validate()
     {

@@ -1,0 +1,117 @@
+{
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Resumen ejecutivo del rendimiento de su negocio",
+    "metrics": {
+      "totalRevenue": "Ingresos Totales",
+      "totalOrders": "Pedidos Totales",
+      "totalProducts": "Productos Totales",
+      "conversionRate": "Tasa de Conversión"
+    },
+    "charts": {
+      "revenueTrend": "Tendencia de Ingresos (7 días)",
+      "orderStatus": "Distribución de Estados de Pedido"
+    },
+    "tables": {
+      "recentOrders": "Pedidos Recientes",
+      "topProducts": "Productos Destacados"
+    }
+  },
+  "orders": {
+    "title": "Pedidos",
+    "subtitle": "Gestionar pedidos de clientes",
+    "columns": {
+      "id": "ID de Pedido",
+      "customer": "Cliente",
+      "status": "Estado",
+      "total": "Total",
+      "date": "Fecha"
+    },
+    "statuses": {
+      "pending": "Pendiente",
+      "processing": "Procesando",
+      "shipped": "Enviado",
+      "delivered": "Entregado",
+      "cancelled": "Cancelado"
+    },
+    "actions": {
+      "create": "Crear Pedido",
+      "view": "Ver Pedido",
+      "edit": "Editar Pedido",
+      "delete": "Eliminar Pedido"
+    },
+    "kanban": {
+      "pending": "Pendiente",
+      "processing": "Procesando",
+      "shipped": "Enviado",
+      "delivered": "Entregado",
+      "cancelled": "Cancelado"
+    }
+  },
+  "catalog": {
+    "title": "Catálogo",
+    "products": {
+      "title": "Productos",
+      "subtitle": "Gestionar su catálogo de productos"
+    },
+    "categories": {
+      "title": "Categorías",
+      "subtitle": "Organizar productos en categorías"
+    },
+    "brands": {
+      "title": "Marcas",
+      "subtitle": "Gestionar marcas de productos"
+    },
+    "collections": {
+      "title": "Colecciones",
+      "subtitle": "Colecciones de productos curadas"
+    }
+  },
+  "common": {
+    "actions": {
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "delete": "Eliminar",
+      "edit": "Editar",
+      "view": "Ver",
+      "create": "Crear",
+      "update": "Actualizar",
+      "search": "Buscar...",
+      "filter": "Filtrar",
+      "export": "Exportar",
+      "refresh": "Actualizar"
+    },
+    "status": {
+      "active": "Activo",
+      "draft": "Borrador",
+      "archived": "Archivado"
+    },
+    "messages": {
+      "noResults": "No se encontraron resultados",
+      "loading": "Cargando...",
+      "error": "Ocurrió un error",
+      "confirmDelete": "¿Está seguro de eliminar este elemento?"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Iniciar Sesión",
+      "subtitle": "Ingrese sus credenciales para continuar",
+      "email": "Correo Electrónico",
+      "password": "Contraseña",
+      "submit": "Iniciar Sesión",
+      "remember": "Recordarme"
+    },
+    "logout": {
+      "title": "Cerrar Sesión",
+      "confirm": "¿Está seguro de cerrar sesión?"
+    }
+  },
+  "settings": {
+    "title": "Configuración",
+    "appearance": "Apariencia",
+    "language": "Idioma",
+    "notifications": "Notificaciones",
+    "profile": "Perfil"
+  }
+}

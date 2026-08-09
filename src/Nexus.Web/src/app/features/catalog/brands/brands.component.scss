@@ -1,0 +1,16 @@
+.brands-page {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+// Dark theme
+.dark-theme {
+  .data-table {
+    thead {
+      background: #1e293b;
+    }
+    tbody tr:hover {
+      background: #334159;
+    }
+  }
+}

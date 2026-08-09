@@ -17,6 +17,16 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
+// Bind to all interfaces (0.0.0.0) so the container port is reachable from
+// outside the container. CreateSlimBuilder otherwise honours the aspnet base
+// image's HTTP_PORTS env and binds to loopback only.
+builder.WebHost.UseUrls("http://0.0.0.0:5001");
+
+// CreateSlimBuilder does not register the regex inline route constraint by
+// default; Swashbuckle's Swagger middleware needs it to parse route templates.
+builder.Services.Configure<RouteOptions>(options =>
+    options.SetParameterPolicy<Microsoft.AspNetCore.Routing.Constraints.RegexInlineRouteConstraint>("regex"));
+
 // --- Structured logging (Serilog) ---
 builder.Host.UseSerilog((context, cfg) =>
     cfg.ReadFrom.Configuration(context.Configuration)
