@@ -74,3 +74,5 @@ graph LR
     style ADMIN_CLIENT fill:#e8f5e8
     style PUBLIC_API fill:#fff3e0
 
+```
+

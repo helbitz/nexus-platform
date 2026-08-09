@@ -74,3 +74,4 @@ graph TD
     ERP_SYSTEM <-- "Inventory/Purchasing"
 
 end
+```
