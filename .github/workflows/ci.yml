@@ -58,9 +58,11 @@ jobs:
         working-directory: src/Nexus.Web
         run: npm ci --prefer-offline
 
-      - name: Lint Frontend
+      - name: Typecheck Frontend (app + specs)
         working-directory: src/Nexus.Web
-        run: npx ng lint --fix || true
+        run: |
+          npx tsc -p tsconfig.app.json --noEmit
+          npx tsc -p tsconfig.spec.json --noEmit
 
       - name: Build Frontend
         working-directory: src/Nexus.Web
