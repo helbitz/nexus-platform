@@ -142,21 +142,13 @@ export class BrandsComponent implements OnInit, OnDestroy {
     this.loadingService.show();
     this.api.get<Brand[]>('/catalog/brands').subscribe({
       next: (data) => {
-        // Add product count - for now use mock count
-        const brandsWithCount: BrandWithCount[] = data.map((b) => ({ ...b, productCount: Math.floor(Math.random() * 50) + 1 }));
-        this.brands.set(brandsWithCount);
+        // The backend returns each brand with its assigned product count.
+        this.brands.set(data.map((b) => ({ ...b, productCount: b.productCount ?? 0 })));
         this.loadingService.hide();
       },
       error: () => {
-        // Fallback mock data
-        const mockBrands: BrandWithCount[] = [
-          { id: 1, name: 'NexusTech', slug: 'nexustech', tenantId: 'default', productCount: 24 },
-          { id: 2, name: 'PrimeWear', slug: 'primewear', tenantId: 'default', productCount: 18 },
-          { id: 3, name: 'HomeEssentials', slug: 'home-essentials', tenantId: 'default', productCount: 36 },
-          { id: 4, name: 'AudioPro', slug: 'audiopro', tenantId: 'default', productCount: 12 },
-          { id: 5, name: 'SportCore', slug: 'sportcore', tenantId: 'default', productCount: 15 },
-        ];
-        this.brands.set(mockBrands);
+        this.notification.error('Failed', 'Could not load brands.');
+        this.brands.set([]);
         this.loadingService.hide();
       },
     });

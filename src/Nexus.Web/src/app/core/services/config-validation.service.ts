@@ -19,11 +19,11 @@ export class ConfigValidationService {
     const errors: string[] = [];
     const warnings: string[] = [];
 
-    // Validate apiUrl
-    if (!environment.apiUrl) {
-      errors.push('apiUrl is required but not defined');
-    } else if (!environment.apiUrl.startsWith('http')) {
-      errors.push('apiUrl must be a valid HTTP(S) URL');
+    // Validate apiUrl. An empty apiUrl is valid and intentional: the SPA is
+    // served same-origin from the gateway and uses relative /catalog, /orders…
+    // paths (see environment.apiUrl).
+    if (environment.apiUrl && !environment.apiUrl.startsWith('http')) {
+      errors.push('apiUrl must be a valid HTTP(S) URL or empty for same-origin mode');
     }
 
     // Validate authUrl

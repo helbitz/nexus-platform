@@ -8,6 +8,7 @@ import { BrandsComponent } from './features/catalog/brands/brands.component';
 import { CollectionsComponent } from './features/catalog/collections/collections.component';
 import { OrdersComponent } from './features/orders/orders.component';
 import { OrderDetailComponent } from './features/orders/order-detail/order-detail.component';
+import { authGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
   {
@@ -18,6 +19,9 @@ export const routes: Routes = [
   {
     path: '',
     component: MainLayoutComponent,
+    // Everything under the shell requires a valid session; the gateway also
+    // enforces this server-side (401 -> interceptor logs the user out).
+    canActivate: [authGuard],
     children: [
       { path: '', redirectTo: '/dashboard', pathMatch: 'full' },
       {

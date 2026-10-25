@@ -6,11 +6,20 @@ export interface TokenResponse {
 
 // ============== Catalog Models ==============
 
+export interface Price {
+  amount: number;
+  currencyCode: string;
+}
+
 export interface ProductSummary {
   id: number;
   name: string;
-  amount: number;
-  currencyCode: string;
+  sku?: string | null;
+  price: Price;
+  status?: string;
+  imageUrl?: string | null;
+  category?: string | null;
+  brand?: string | null;
 }
 
 export interface CatalogProduct {
@@ -48,14 +57,18 @@ export interface Brand {
   id: number;
   name: string;
   slug: string;
-  tenantId: string;
+  logo?: string | null;
+  productCount?: number;
+  createdAt?: string;
 }
 
 export interface Category {
   id: number;
   name: string;
   slug: string;
+  description?: string | null;
   parentId?: number | null;
+  productCount?: number;
   children?: Category[];
 }
 
@@ -75,6 +88,7 @@ export interface Collection {
   name: string;
   slug: string;
   description?: string | null;
+  products?: ProductSummary[];
 }
 
 export interface ProductAttribute {
@@ -94,6 +108,12 @@ export interface SearchResult {
 
 // ============== Order Models ==============
 
+export interface OrderSummaryLineItem {
+  productId: number;
+  itemSku: { value: string };
+  quantity: number;
+}
+
 export interface OrderSummary {
   id: string;
   customerId: string;
@@ -101,8 +121,10 @@ export interface OrderSummary {
   currency: string;
   shippingCity?: string;
   paymentMethod?: string;
+  selectedPaymentMethod?: string;
   status?: string;
   createdAt?: string;
+  lineItems?: OrderSummaryLineItem[];
 }
 
 export interface OrderDetail {
@@ -125,6 +147,8 @@ export interface OrderDetail {
 
 export interface OrderLineItem {
   productId: number;
+  itemSku?: { value: string };
+  sku?: string;
   productSku: string;
   quantity: number;
   unitPrice: number;

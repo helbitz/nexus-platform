@@ -1,0 +1,7 @@
+{
+  "/catalog": { "target": "http://localhost:5000", "secure": false, "changeOrigin": true },
+  "/orders": { "target": "http://localhost:5000", "secure": false, "changeOrigin": true },
+  "/analytics": { "target": "http://localhost:5000", "secure": false, "changeOrigin": true },
+  "/auth": { "target": "http://localhost:5000", "secure": false, "changeOrigin": true },
+  "/health": { "target": "http://localhost:5000", "secure": false, "changeOrigin": true }
+}

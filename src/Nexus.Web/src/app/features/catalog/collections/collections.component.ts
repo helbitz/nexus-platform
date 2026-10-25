@@ -86,7 +86,7 @@ import { Collection, ProductSummary } from '../../../core/models';
                     <div class="product-result-item" 
                          *ngFor="let p of productResults"
                          (click)="addProduct(p)">
-                      {{ p.name }} — {{ p.amount | currency:p.currencyCode }}
+                      {{ p.name }} — {{ p.price?.amount | currency:p.price?.currencyCode }}
                     </div>
                   </div>
                 </div>
@@ -159,19 +159,14 @@ export class CollectionsComponent implements OnInit {
 
   loadCollections(): void {
     this.loadingService.show();
-    this.api.get<any[]>('/collections').subscribe({
+    this.api.get<any[]>('/catalog/collections').subscribe({
       next: (data) => {
         this.collections.set(data);
         this.loadingService.hide();
       },
       error: () => {
-        // Fallback mock data
-        const mock = [
-          { id: 1, name: 'Summer Sale', slug: 'summer-sale', description: 'Summer collection items', products: [] },
-          { id: 2, name: 'New Arrivals', slug: 'new-arrivals', description: 'Latest products', products: [] },
-          { id: 3, name: 'Best Sellers', slug: 'best-sellers', description: 'Top-rated products', products: [] },
-        ];
-        this.collections.set(mock);
+        this.notification.error('Failed', 'Could not load collections.');
+        this.collections.set([]);
         this.loadingService.hide();
       },
     });
@@ -204,7 +199,7 @@ export class CollectionsComponent implements OnInit {
     };
 
     if (this.editingId()) {
-      this.api.put('/collections/' + this.editingId(), payload).subscribe({
+      this.api.put('/catalog/collections/' + this.editingId(), payload).subscribe({
         next: () => {
           this.notification.success('Collection updated', 'Collection has been saved.');
           this.closeDialog();
@@ -213,7 +208,7 @@ export class CollectionsComponent implements OnInit {
         error: () => this.notification.error('Failed', 'Could not update collection.'),
       });
     } else {
-      this.api.post('/collections', payload).subscribe({
+      this.api.post('/catalog/collections', payload).subscribe({
         next: () => {
           this.notification.success('Collection created', 'New collection has been added.');
           this.closeDialog();
@@ -238,7 +233,7 @@ export class CollectionsComponent implements OnInit {
     const id = this.deletingCollection()?.id;
     if (!id) return;
 
-    this.api.delete('/collections/' + id).subscribe({
+    this.api.delete('/catalog/collections/' + id).subscribe({
       next: () => {
         this.notification.success('Collection deleted', 'Collection has been removed.');
         this.closeDeleteDialog();

@@ -20,7 +20,7 @@ test.describe('Authentication Flow', () => {
       });
     });
     // Mock health endpoint
-    await page.route('**/api/health', async (route) => {
+    await page.route('**/health', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -102,10 +102,10 @@ test.describe('Authentication Flow', () => {
     await page.route('**/analytics/dashboard', async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
     });
-    await page.route('**/api/orders**', async (route) => {
+    await page.route('**/orders**', async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) });
     });
-    await page.route('**/api/health', async (route) => {
+    await page.route('**/health', async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'healthy' }) });
     });
 

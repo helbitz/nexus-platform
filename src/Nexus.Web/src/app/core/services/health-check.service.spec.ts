@@ -35,7 +35,7 @@ describe('HealthCheckService Logic', () => {
     });
 
     it('should default to "unknown" when no health data', () => {
-      const health: HealthStatus | null = null;
+      const health = null as HealthStatus | null;
       const status = health?.status ?? 'unknown';
       expect(status).toBe('unknown');
     });
@@ -118,7 +118,7 @@ describe('HealthCheckService Logic', () => {
         error: (err) => { caughtError = err; },
       });
       expect(caughtError).not.toBeNull();
-      expect(caughtError?.message).toBe('Network error');
+      expect((caughtError as Error | null)?.message).toBe('Network error');
     });
   });
 

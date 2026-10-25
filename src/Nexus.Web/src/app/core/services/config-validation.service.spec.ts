@@ -11,7 +11,6 @@ const mockDevEnvironment: Environment = {
   production: false,
   apiUrl: 'http://localhost:5000/api',
   authUrl: 'http://localhost:5000/auth/token',
-  devTokenUrl: '/api/auth/dev-token',
   version: '1.0.0-dev',
   features: {
     enableRealtime: true,
@@ -23,7 +22,6 @@ const mockProductionEnvironment: Environment = {
   production: true,
   apiUrl: 'https://api.nexus-platform.com',
   authUrl: 'https://api.nexus-platform.com/auth/token',
-  devTokenUrl: '/api/auth/dev-token',
   version: '1.0.0',
   features: {
     enableRealtime: false,

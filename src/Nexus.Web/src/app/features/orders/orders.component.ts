@@ -400,7 +400,10 @@ export class OrdersComponent implements OnInit {
         this.closeCreateDialog();
         this.loadOrders();
       },
-      error: () => this.loadingService.hide(),
+      error: (err) => {
+        this.loadingService.hide();
+        this.notification.error('Order failed', err?.error?.message ?? 'Could not create the order.');
+      },
     });
   }
 
@@ -423,9 +426,9 @@ export class OrdersComponent implements OnInit {
           this.loadOrders();
           this.notification.info('Order updated', 'Order status changed to ' + status + '.');
         },
-        error: () => {
+        error: (err) => {
           this.loadOrders();
-          this.notification.info('Order updated', 'Order status changed.');
+          this.notification.error('Update failed', err?.error?.message ?? 'Could not change the order status.');
         },
       });
       this.draggedOrder = null;

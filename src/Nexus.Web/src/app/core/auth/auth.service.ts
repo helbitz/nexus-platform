@@ -40,14 +40,20 @@ export class AuthService {
   });
 
   constructor() {
-    // Restore token from localStorage on init
+    // Restore token from localStorage on init, discarding expired sessions so
+    // the guard reliably redirects to /login instead of showing a dead shell.
     const saved = localStorage.getItem('nexus_token');
     if (saved) {
-      this._token.set(saved);
       try {
-        this._user.set(jwtDecode<JwtPayload>(saved));
+        const payload = jwtDecode<JwtPayload>(saved);
+        if (payload.exp && payload.exp * 1000 <= Date.now()) {
+          localStorage.removeItem('nexus_token');
+        } else {
+          this._token.set(saved);
+          this._user.set(payload);
+        }
       } catch {
-        this._token.set(null);
+        localStorage.removeItem('nexus_token');
       }
     }
   }

@@ -98,7 +98,7 @@ import { AdvancedFilterComponent, FilterConfig, FilterOption } from '../../../sh
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let product of products()">
+            <tr *ngFor="let product of pagedProducts()">
               <td>
                 <label class="checkbox">
                   <input type="checkbox" [(ngModel)]="product.selected" />
@@ -224,15 +224,15 @@ import { AdvancedFilterComponent, FilterConfig, FilterOption } from '../../../sh
               <div class="form-group">
                 <label>Category</label>
                 <select [(ngModel)]="form.categoryId">
-                  <option value="">Select category</option>
-                  <option *ngFor="let cat of categories()" [value]="cat.id">{{ cat.name }}</option>
+                  <option [ngValue]="null">Select category</option>
+                  <option *ngFor="let cat of categories()" [ngValue]="cat.id">{{ cat.name }}</option>
                 </select>
               </div>
               <div class="form-group">
                 <label>Brand</label>
                 <select [(ngModel)]="form.brandId">
-                  <option value="">Select brand</option>
-                  <option *ngFor="let brand of brands()" [value]="brand.id">{{ brand.name }}</option>
+                  <option [ngValue]="null">Select brand</option>
+                  <option *ngFor="let brand of brands()" [ngValue]="brand.id">{{ brand.name }}</option>
                 </select>
               </div>
               <div class="form-group">
@@ -403,24 +403,40 @@ clearAllFilters(): void {
 
   loadProducts(filters?: Record<string, string>): void {
     this.loadingService.show();
-    let url = '/catalog/products';
-    if (filters) {
-      const params = new URLSearchParams();
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value) params.set(key, value);
-      });
-      const queryString = params.toString();
-      if (queryString) url += '?' + queryString;
-    }
+    // Merge the toolbar controls (search/status/sort) with advanced filters;
+    // all are real backend query keys (search, name, sku, category, brand,
+    // status, sort).
+    const params = new URLSearchParams();
+    const merged: Record<string, string> = {
+      ...(this.searchTerm ? { search: this.searchTerm } : {}),
+      ...(this.selectedStatus !== 'all' ? { status: this.selectedStatus } : {}),
+      ...(this.sortBy ? { sort: this.sortBy } : {}),
+      ...(filters ?? {}),
+    };
+    Object.entries(merged).forEach(([key, value]) => {
+      if (value) params.set(key, value);
+    });
+    const url = '/catalog/products' + (params.toString() ? '?' + params.toString() : '');
+
     this.api.get<any[]>(url).subscribe({
       next: (data) => {
         this._products.set(data);
         this.totalCount.set(data.length);
         this.loadingService.hide();
       },
-      error: () => this.loadingService.hide(),
+      error: () => {
+        this._products.set([]);
+        this.totalCount.set(0);
+        this.loadingService.hide();
+      },
     });
   }
+
+  // Client-side pagination over the loaded list.
+  readonly pagedProducts = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize();
+    return this._products().slice(start, start + this.pageSize());
+  });
 
   loadCategories(): void {
     this.api.get<any[]>('/catalog/categories').subscribe({
@@ -428,11 +444,7 @@ clearAllFilters(): void {
         this.categories.set(data);
         this.updateFilterOptions('category', data.map((c: any) => ({ label: c.name, value: String(c.id) })));
       },
-      error: () => this.categories.set([
-        { id: 1, name: 'Electronics' },
-        { id: 2, name: 'Clothing' },
-        { id: 3, name: 'Home & Garden' },
-      ]),
+      error: () => this.categories.set([]),
     });
   }
 
@@ -442,11 +454,7 @@ clearAllFilters(): void {
         this.brands.set(data);
         this.updateFilterOptions('brand', data.map((b: any) => ({ label: b.name, value: String(b.id) })));
       },
-      error: () => this.brands.set([
-        { id: 1, name: 'Nexus Audio' },
-        { id: 2, name: 'TechPro' },
-        { id: 3, name: 'HomeLux' },
-      ]),
+      error: () => this.brands.set([]),
     });
   }
 
@@ -569,21 +577,41 @@ clearAllFilters(): void {
   }
 
   saveProduct(): void {
+    // Map the form to the API's ProductInput contract — only its fields, with
+    // numeric ids (null when unset) and a primitive price.
+    const payload = {
+      name: this.form.name,
+      slug: this.form.slug || null,
+      price: Number(this.form.price) || 0,
+      currency: this.form.currency || 'USD',
+      sku: this.form.sku || null,
+      description: this.form.description || null,
+      status: this.form.status || 'draft',
+      categoryId: this.form.categoryId ?? null,
+      brandId: this.form.brandId ?? null,
+      imageUrl: this.form.imageUrl ?? null,
+    };
+
+    const onError = (err: any) =>
+      this.notification.error('Save failed', err?.error?.message ?? 'Could not save the product.');
+
     if (this.editingProduct()) {
-      this.api.put('/catalog/products/' + this.editingProduct().id, this.form).subscribe({
+      this.api.put('/catalog/products/' + this.editingProduct().id, payload).subscribe({
         next: () => {
           this.notification.success('Product updated', 'Product has been updated successfully.');
           this.closeDialog();
           this.loadProducts();
         },
+        error: onError,
       });
     } else {
-      this.api.post('/catalog/products', this.form, { loading: true }).subscribe({
+      this.api.post('/catalog/products', payload, { loading: true }).subscribe({
         next: () => {
           this.notification.success('Product created', 'New product has been created successfully.');
           this.closeDialog();
           this.loadProducts();
         },
+        error: onError,
       });
     }
   }
