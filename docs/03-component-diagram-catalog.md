@@ -6,7 +6,7 @@ This diagram breaks down the internal structure of the **Catalog Service**, show
 ```mermaid
 graph TD
     subgraph "Presentation Layer"
-        CONTROLLER["REST Controller\n(ApiController)"]
+        CONTROLLER["API Endpoints\n(Minimal APIs)"]
         ADMIN_CONTROLLER["Admin REST Controller"]
         SEARCH_ENDPOINT["Search Endpoint"]
         WEBHOOK_HANDLER["Inbound Webhook Handler"]
@@ -69,16 +69,16 @@ graph TD
 
     PRODUCT_ENTITY <--> PRICE_VALUE
     PRODUCT_ENTITY <--> SKU_VALUE
-    VARIANT_ENTITY <-- Part of --> PRODUCT_ENTITY
+    PRODUCT_ENTITY --> VARIANT_ENTITY : Part of
 
-    CATEGORY_FACTORY ..> CATEGORY_ENTITY
-    PRODUCT_FACTORY ..> PRODUCT_ENTITY
+    CATEGORY_FACTORY -.-> CATEGORY_ENTITY
+    PRODUCT_FACTORY -.-> PRODUCT_ENTITY
 
-    REPOSITORY_INTERFACE <.. DATABASE : Uses
-    EVENT_STORE <.. DATABASE : Reads/Writes Events
-    SEARCH_INDEX_ADAPTER <.. ELASTICSEARCH : Indexes Data
-    MEDIA_STORAGE_ADAPTER <.. S3_MINIO : Stores Files
-    MESSAGE_PUBLISHER <.. RABBIT_MQ : Publishes Messages
+    REPOSITORY_INTERFACE -.-> DATABASE : Uses
+    EVENT_STORE -.-> DATABASE : Reads/Writes Events
+    SEARCH_INDEX_ADAPTER -.-> ELASTICSEARCH : Indexes Data
+    MEDIA_STORAGE_ADAPTER -.-> S3_MINIO : Stores Files
+    MESSAGE_PUBLISHER -.-> RABBIT_MQ : Publishes Messages
 
     %% Styling by layer
     classDef presentation fill:#e1f5fe,stroke:#0277bd;
@@ -90,6 +90,9 @@ graph TD
     class PRODUCT_SERVICE,CATEGORY_SERVICE,BRAND_SERVICE,MEDIA_SERVICE,IMPORT_EXPORT_SERVICE,COMMAND_HANDLER,EVENT_PUBLISHER application;
     class PRODUCT_ENTITY,CATEGORY_ENTITY,BRAND_ENTITY,ATTRIBUTE_ENTITY,VARIANT_ENTITY,COLLECTION_ENTITY,PRICE_VALUE,SKU_VALUE,PRODUCT_FACTORY,CATEGORY_FACTORY domain;
     class REPOSITORY_INTERFACE,EVENT_STORE,SEARCH_INDEX_ADAPTER,MEDIA_STORAGE_ADAPTER,MESSAGE_PUBLISHER infrastructure;
-
-end
 ```
+
+> The implemented slice of this diagram (entities, Minimal API endpoints,
+> Elasticsearch adapter, MediatR event dispatch) is documented in
+> [05-api-contract.md](05-api-contract.md); webhook/media/import-export
+> components remain planned.

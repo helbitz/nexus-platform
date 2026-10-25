@@ -67,11 +67,12 @@ graph TD
     IDENTITY --> CACHE
 
     %% External integrations
-    PAYMENT_SERVICE --> PAYMENT_GATEWAY
-    SHIPPING_PROVIDER <-- Order Service
-    EMAIL_SERVICE <-- NOTIFICATION
-    SMS_GATEWAY <-- NOTIFICATION
-    ERP_SYSTEM <-- "Inventory/Purchasing"
-
-end
+    PAYMENT --> PAYMENT_GATEWAY
+    ORDER --> SHIPPING_PROVIDER
+    NOTIFICATION --> EMAIL_SERVICE
+    NOTIFICATION --> SMS_GATEWAY
+    INVENTORY --> ERP_SYSTEM
 ```
+
+> Note: this is the *target* system context. See [docs/README.md](README.md) for
+> which components are implemented today (Catalog, Order, gateway) versus planned.
