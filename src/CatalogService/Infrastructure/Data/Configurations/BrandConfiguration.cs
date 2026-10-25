@@ -12,6 +12,7 @@ public sealed class BrandConfiguration : IEntityTypeConfiguration<Brand>
         builder.HasKey(b => b.Id);
         builder.Property(b => b.Name).IsRequired().HasMaxLength(128);
         builder.Property(b => b.Slug).IsRequired().HasMaxLength(160);
-        builder.HasIndex(b => b.Slug).IsUnique();
+        builder.Property(b => b.Logo).HasMaxLength(1024);
+        builder.HasIndex(b => new { b.TenantId, b.Slug }).IsUnique();
     }
 }

@@ -39,4 +39,10 @@ public abstract class BaseEntity<TId> : EntityBase
 
     /// <summary>Tenant this entity belongs to (multi-tenant SaaS isolation).</summary>
     public string TenantId { get; protected init; } = default!;
+
+    /// <summary>Creation instant (UTC). Set when the aggregate is constructed.</summary>
+    public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
+
+    /// <summary>Last-update instant (UTC). Touch explicitly on mutation.</summary>
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

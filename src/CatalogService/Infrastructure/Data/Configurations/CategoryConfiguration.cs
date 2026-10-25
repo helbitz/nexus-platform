@@ -12,7 +12,8 @@ public sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.HasKey(c => c.Id);
         builder.Property(c => c.Name).IsRequired().HasMaxLength(128);
         builder.Property(c => c.Slug).IsRequired().HasMaxLength(160);
-        builder.HasIndex(c => c.Slug).IsUnique();
+        builder.Property(c => c.Description).HasMaxLength(1024);
+        builder.HasIndex(c => new { c.TenantId, c.Slug }).IsUnique();
         builder.HasOne<Category>()
             .WithMany(c => c.Children)
             .HasForeignKey(c => c.ParentId)

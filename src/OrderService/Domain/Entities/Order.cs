@@ -15,6 +15,9 @@ public sealed class Order : BaseEntity<Guid>, IAggregateRoot<OrderConfirmedEvent
     public Address ShippingAddress { get; init; } = null!;
     public Enums.PaymentMethod SelectedPaymentMethod { get; internal set; }
 
+    /// <summary>Fulfilment lifecycle state (Kanban column in the admin UI).</summary>
+    public Enums.OrderStatus Status { get; private set; } = Enums.OrderStatus.Pending;
+
     // EF Core constructor
     private Order() { }
 
@@ -22,7 +25,8 @@ public sealed class Order : BaseEntity<Guid>, IAggregateRoot<OrderConfirmedEvent
         string tenantId,
         CustomerId customerId,
         Address shippingAddress,
-        Enums.PaymentMethod method)
+        Enums.PaymentMethod method,
+        string currency = "USD")
     {
         try
         {
@@ -39,7 +43,9 @@ public sealed class Order : BaseEntity<Guid>, IAggregateRoot<OrderConfirmedEvent
                 Customer = customerId,
                 ShippingAddress = shippingAddress,
                 SelectedPaymentMethod = method,
-                TotalAmount = new Money(0m, "USD"), // Updated when line items are added
+                // Currency fixed at creation; line items must match. Amount is
+                // updated when line items are added.
+                TotalAmount = new Money(0m, currency),
             };
 
             return Result<Order>.Success(order);
@@ -50,10 +56,24 @@ public sealed class Order : BaseEntity<Guid>, IAggregateRoot<OrderConfirmedEvent
         }
     }
 
+    /// <summary>The single currency all line items in this order share.</summary>
+    public string Currency => TotalAmount.CurrencyCode;
+
     public void AddLineItem(OrderLineItem item)
     {
+        if (item.CurrencyCode != TotalAmount.CurrencyCode)
+            throw new InvalidOperationException(
+                $"Cannot mix currencies in one order: order currency is {TotalAmount.CurrencyCode} but the line item uses {item.CurrencyCode}.");
+
         _lineItems.Add(item);
         TotalAmount = TotalAmount + item.SubtotalMoney();
+    }
+
+    /// <summary>Moves the order to a new fulfilment state (Kanban transition).</summary>
+    public void ChangeStatus(Enums.OrderStatus status)
+    {
+        Status = status;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     /// <summary>Confirms receipt of inventory reservation and emits event.</summary>

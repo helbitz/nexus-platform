@@ -22,7 +22,23 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             .IsRequired()
             .HasMaxLength(320);
 
-        builder.HasIndex(p => p.Slug).IsUnique();
+        // Slugs are unique per tenant (multi-tenant isolation), not globally.
+        builder.HasIndex(p => new { p.TenantId, p.Slug }).IsUnique();
+
+        builder.Property(p => p.Sku).HasMaxLength(64);
+        builder.Property(p => p.ImageUrl).HasMaxLength(1024);
+        builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(32);
+
+        // Optional classification with null-out on referenced-row deletion.
+        builder.HasOne(p => p.Category)
+            .WithMany()
+            .HasForeignKey(p => p.CategoryId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(p => p.Brand)
+            .WithMany()
+            .HasForeignKey(p => p.BrandId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         // Value objects owned by Product
         builder.OwnsOne(p => p.Price, price =>

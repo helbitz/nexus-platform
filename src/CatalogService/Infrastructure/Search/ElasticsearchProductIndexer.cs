@@ -33,6 +33,15 @@ public sealed class ElasticsearchProductIndexer
             _logger.LogWarning("Failed to index product {ProductId} into Elasticsearch: {Error}", doc.Id, response.DebugInformation);
     }
 
+    /// <summary>Removes a product document (called when a product is deleted).</summary>
+    public async Task DeleteAsync(long productId, CancellationToken cancellationToken = default)
+    {
+        var response = await _client.DeleteAsync<ProductSearchDocument>(productId.ToString(), d => d.Index(IndexName), cancellationToken);
+        // Deleting an already-absent document is not an error condition.
+        if (!response.IsValidResponse && response.ApiCallDetails.HttpStatusCode != 404)
+            _logger.LogWarning("Failed to remove product {ProductId} from Elasticsearch: {Error}", productId, response.DebugInformation);
+    }
+
     /// <summary>Simple term/keyword search across product names.</summary>
     public async Task<IReadOnlyList<ProductSearchDocument>> SearchAsync(string query, string tenantId, CancellationToken cancellationToken = default)
     {

@@ -1,0 +1,13 @@
+# Keep the Docker build context small and reproducible.
+**/bin
+**/obj
+**/.vs
+**/.idea
+**/node_modules
+**/.angular
+**/test-results
+**/playwright-report
+.git
+.gitignore
+.dockerignore
+*.md

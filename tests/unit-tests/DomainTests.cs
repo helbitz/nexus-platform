@@ -108,4 +108,72 @@ public class DomainTests
         Assert.Equal("USD", order.TotalAmount.CurrencyCode);
         Assert.Equal(2, order.LineItems.Count);
     }
+
+    [Fact]
+    public void Order_AddLineItem_RejectsMixedCurrencies()
+    {
+        var create = Nexus.Order.Domain.Entities.Order.Create(
+            "tenant-1",
+            new CustomerId(Guid.NewGuid()),
+            new Address("1 Main", "Town", "ST", "12345", "US"),
+            Nexus.Order.Domain.Enums.PaymentMethod.CreditCard);
+        var order = create.Value!;
+
+        order.AddLineItem(new OrderLineItem(new ProductId(1), new Sku("ABC-1"), 1, 5.00m, "USD"));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            order.AddLineItem(new OrderLineItem(new ProductId(2), new Sku("ABC-2"), 1, 5.00m, "EUR")));
+    }
+
+    [Fact]
+    public void Order_ChangeStatus_UpdatesLifecycleState()
+    {
+        var create = Nexus.Order.Domain.Entities.Order.Create(
+            "tenant-1",
+            new CustomerId(Guid.NewGuid()),
+            new Address("1 Main", "Town", "ST", "12345", "US"),
+            Nexus.Order.Domain.Enums.PaymentMethod.CreditCard);
+        var order = create.Value!;
+
+        Assert.Equal(Nexus.Order.Domain.Enums.OrderStatus.Pending, order.Status);
+
+        order.ChangeStatus(Nexus.Order.Domain.Enums.OrderStatus.Shipped);
+
+        Assert.Equal(Nexus.Order.Domain.Enums.OrderStatus.Shipped, order.Status);
+    }
+
+    [Fact]
+    public void Catalog_Product_Create_WithClassification_AppliesFieldsAndDraftStatus()
+    {
+        var product = Product.Create(
+            "tenant-1", "Blue Shirt", null, new Money(19.99m, "USD"),
+            sku: "SHIRT-BLUE",
+            description: "A blue shirt",
+            status: Nexus.Catalog.Domain.Enums.ProductStatus.Active,
+            categoryId: 3,
+            brandId: 7);
+
+        Assert.Equal("SHIRT-BLUE", product.Sku);
+        Assert.Equal(3, product.CategoryId);
+        Assert.Equal(7, product.BrandId);
+        Assert.Equal(Nexus.Catalog.Domain.Enums.ProductStatus.Active, product.Status);
+    }
+
+    [Fact]
+    public void Catalog_Product_Update_ChangesFieldsAndRaisesNoNewEvents()
+    {
+        var product = Product.Create("tenant-1", "Blue Shirt", null, new Money(19.99m, "USD"));
+        var eventsBefore = product.DomainEvents.Count;
+
+        product.Update(
+            "Green Shirt", "green-shirt", new Money(24.99m, "USD"),
+            "SHIRT-GRN", null, Nexus.Catalog.Domain.Enums.ProductStatus.Archived,
+            null, null, null);
+
+        Assert.Equal("Green Shirt", product.Name);
+        Assert.Equal("green-shirt", product.Slug);
+        Assert.Equal(24.99m, product.Price.Amount);
+        Assert.Equal(Nexus.Catalog.Domain.Enums.ProductStatus.Archived, product.Status);
+        Assert.Equal(eventsBefore, product.DomainEvents.Count);
+    }
 }

@@ -10,11 +10,13 @@ obj/
 *.tmp
 
 # Build artifacts
+# The Angular SPA is built into the gateway's wwwroot by Docker/CI — never tracked.
+src/Nexus.Platform/wwwroot/*
+!src/Nexus.Platform/wwwroot/.gitkeep
 !_timeout.txt
 _timeout.txt
 
 # Docker
-.dockerignore
 Dockerfile.lock.hashes
 
 # Logs

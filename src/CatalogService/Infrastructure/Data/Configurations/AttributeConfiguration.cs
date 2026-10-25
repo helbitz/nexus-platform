@@ -11,5 +11,6 @@ public sealed class ProductAttributeConfiguration : IEntityTypeConfiguration<Pro
         builder.ToTable("Attributes", "catalog");
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Name).IsRequired().HasMaxLength(128);
+        builder.HasIndex(a => new { a.TenantId, a.Name }).IsUnique();
     }
 }

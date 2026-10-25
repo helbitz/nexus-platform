@@ -2,7 +2,10 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.IdentityModel.Tokens;
@@ -40,6 +43,9 @@ builder.Services.AddAuthorization();
 // --- Reverse proxy (YARP) routing to the downstream microservices ---
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
+
+// HttpClient for gateway-composed endpoints (analytics aggregation).
+builder.Services.AddHttpClient("gateway-services");
 
 // --- CORS: tighten in production; open here for local SPA/dev tooling ---
 builder.Services.AddCors(options =>
@@ -96,6 +102,66 @@ app.MapPost("/auth/token", (TokenRequest request) =>
 // Health check for the gateway itself.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "Nexus.Platform" }));
 
+// GET /analytics/dashboard — cross-service aggregate composed by the gateway:
+// order-derived metrics (from the order service) enriched with the catalog's
+// product count. The caller's bearer token and tenant are forwarded downstream.
+var ordersAddress = (builder.Configuration["ReverseProxy:Clusters:orders-cluster:Destinations:orders:Address"] ?? "http://localhost:5002").TrimEnd('/');
+var catalogAddress = (builder.Configuration["ReverseProxy:Clusters:catalog-cluster:Destinations:catalog:Address"] ?? "http://localhost:5001").TrimEnd('/');
+
+static void AttachServiceHeaders(HttpRequestMessage request, HttpContext http, string? tenant)
+{
+    var auth = http.Request.Headers.Authorization.FirstOrDefault();
+    if (!string.IsNullOrEmpty(auth))
+        request.Headers.TryAddWithoutValidation("Authorization", auth);
+    if (!string.IsNullOrEmpty(tenant))
+        request.Headers.TryAddWithoutValidation("X-Tenant-Id", tenant);
+}
+
+app.MapGet("/analytics/dashboard", async (IHttpClientFactory httpClientFactory, HttpContext http, CancellationToken cancellationToken) =>
+{
+    var client = httpClientFactory.CreateClient("gateway-services");
+    client.Timeout = TimeSpan.FromSeconds(10);
+
+    var tenant = http.User.FindFirst("tenant")?.Value;
+
+    JsonNode? metrics = null;
+    try
+    {
+        using var metricsRequest = new HttpRequestMessage(HttpMethod.Get, $"{ordersAddress}/analytics/dashboard");
+        AttachServiceHeaders(metricsRequest, http, tenant);
+        var metricsResponse = await client.SendAsync(metricsRequest, cancellationToken);
+        if (metricsResponse.IsSuccessStatusCode)
+            metrics = JsonNode.Parse(await metricsResponse.Content.ReadAsStringAsync(cancellationToken));
+    }
+    catch (HttpRequestException)
+    {
+        // Order service unavailable — fall through to a 502 below.
+    }
+
+    if (metrics is null)
+        return Results.Problem("Order service is unavailable for analytics.", statusCode: StatusCodes.Status502BadGateway);
+
+    var totalProducts = 0;
+    try
+    {
+        using var countRequest = new HttpRequestMessage(HttpMethod.Get, $"{catalogAddress}/products/count");
+        AttachServiceHeaders(countRequest, http, tenant);
+        var countResponse = await client.SendAsync(countRequest, cancellationToken);
+        if (countResponse.IsSuccessStatusCode)
+        {
+            using var doc = JsonDocument.Parse(await countResponse.Content.ReadAsStringAsync(cancellationToken));
+            totalProducts = doc.RootElement.GetProperty("count").GetInt32();
+        }
+    }
+    catch (HttpRequestException)
+    {
+        // Catalog unavailable — keep the order-derived metrics.
+    }
+
+    metrics["totalProducts"] = totalProducts;
+    return Results.Ok(metrics);
+}).RequireAuthorization();
+
 // The Angular SPA (served from wwwroot) now owns the site root "/". The SPA
 // fallback MapGet below returns index.html for all non-API GETs, so no explicit
 // root endpoint is needed here.
@@ -104,18 +170,20 @@ app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "Nexu
 // docs). Public endpoints (token issuer, health, root) are mapped above, outside
 // the proxy. YARP's active health checks keep the gateway resilient if a
 // downstream service is temporarily unavailable.
-app.MapReverseProxy();
+// The tenant/user claims are forwarded to the services as X-Tenant-Id / X-User-Id
+// headers (see the SetFromClaim transforms in appsettings.json).
+app.MapReverseProxy().RequireAuthorization();
 
 // --- SPA fallback ---
 // Any GET that isn't a known API route and isn't a static file gets index.html
 // so the Angular router can handle client-side navigation. Real files under
 // wwwroot (js/css/ico/etc.) are served directly; everything else gets index.html.
-// API prefixes (/catalog, /orders, /auth, /health) are excluded so they keep
-// flowing to the proxy/endpoints above.
+// API prefixes (/catalog, /orders, /analytics, /auth, /health) are excluded so
+// they keep flowing to the proxy/endpoints above.
 if (Directory.Exists(wwwroot))
 {
     var contentTypeProvider = new FileExtensionContentTypeProvider();
-    app.MapGet("{*path:regex(^(?!catalog|orders|auth|health).*$)}", async (HttpContext ctx) =>
+    app.MapGet("{*path:regex(^(?!catalog|orders|analytics|auth|health).*$)}", async (HttpContext ctx) =>
     {
         if (ctx.Request.Method != HttpMethods.Get)
             return;

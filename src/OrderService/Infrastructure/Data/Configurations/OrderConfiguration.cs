@@ -41,6 +41,11 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Nexus.Order.Do
             .HasConversion<string>()
             .HasMaxLength(32);
 
+        // Fulfilment status enum as string column
+        builder.Property(o => o.Status)
+            .HasConversion<string>()
+            .HasMaxLength(32);
+
         // Line items collection
         builder.OwnsMany(o => o.LineItems, item =>
         {

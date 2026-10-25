@@ -1,0 +1,1 @@
+Built Angular SPA is copied here by the Docker frontend stage (npm run build copies dist to this folder). Directory intentionally empty in git.

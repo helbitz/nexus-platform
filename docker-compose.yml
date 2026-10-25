@@ -1,12 +1,12 @@
 # docker-compose.yml - Local development infrastructure for Nexus
-version: "3.9"
+# Dev-only credentials throughout; rotate/inject real secrets per environment.
 
 services:
   postgres:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: nexus_dev
-      POSTGRES_PASSWORD: password123!
+      POSTGRES_PASSWORD: ${NEXUS_DB_PASSWORD:-password123!}
       POSTGRES_DB: NexusPlatformDb
     ports:
       - "5432:5432"
@@ -23,10 +23,10 @@ services:
     image: rabbitmq:3-management-alpine
     ports:
       - "5672:5672"   # AMQP protocol used by services
-      - "15672:15672" # Management UI (guest/guest)
+      - "15672:15672" # Management UI (nexus/nexus)
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: ${NEXUS_MQ_USER:-nexus}
+      RABBITMQ_DEFAULT_PASS: ${NEXUS_MQ_PASSWORD:-nexus-dev-password}
 
   redis:
     image: redis:7-alpine
@@ -52,8 +52,8 @@ services:
       elasticsearch:
         condition: service_started
     environment:
-      NEXUS_DB_PASSWORD: password123!
-      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=CatalogDb;Username=nexus_dev;Password=password123!"
+      NEXUS_DB_PASSWORD: ${NEXUS_DB_PASSWORD:-password123!}
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=CatalogDb;Username=nexus_dev;Password=${NEXUS_DB_PASSWORD:-password123!}"
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
       Elasticsearch__Uri: "http://elasticsearch:9200"
     ports:
@@ -67,8 +67,8 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      NEXUS_DB_PASSWORD: password123!
-      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=OrderDb;Username=nexus_dev;Password=password123!"
+      NEXUS_DB_PASSWORD: ${NEXUS_DB_PASSWORD:-password123!}
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=OrderDb;Username=nexus_dev;Password=${NEXUS_DB_PASSWORD:-password123!}"
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
     ports:
       - "5002:5002"
@@ -81,13 +81,13 @@ services:
       - catalogservice
       - orderservice
     environment:
-      Jwt__Key: "dev-only-signing-key-change-me-in-production-32b"
+      Jwt__Key: "${NEXUS_JWT_KEY:-dev-only-signing-key-change-me-in-production-32b}"
       ReverseProxy__Clusters__catalog-cluster__Destinations__catalog__Address: "http://catalogservice:5001"
       ReverseProxy__Clusters__orders-cluster__Destinations__orders__Address: "http://orderservice:5002"
     ports:
       - "5000:5000"
 
-  # ---- Observability backend (Point 2: wire telemetry to a real collector) ----
+  # ---- Observability backend (wire telemetry to a real collector) ----
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.108.0
     command: ["--config=/etc/otel-collector-config.yaml"]

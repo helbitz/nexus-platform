@@ -9,19 +9,14 @@
   <!-- The gateway is a YARP reverse proxy: it reaches Catalog/Order over HTTP
        at runtime, so it needs no compile-time project reference to them. -->
 
-  <!-- Build the Angular SPA into wwwroot so it is served by the gateway.
-       This target runs after the .NET build and before the publish. -->
-  <Target Name="BuildAngularFrontend"
-          BeforeTargets="ComputeEmittedFilesCore"
-          Condition="Exists('..\Nexus.Web\src\main.ts')">
-    <Exec Command="npm run build -- --configuration production --aot"
-          WorkingDirectory="..\Nexus.Web" />
-    <ItemGroup>
-      <None Include="..\Nexus.Web\dist\Nexus.Web\**\*"
-            Pack="false"
-            CopyToPublishDirectory="PreserveNewest" />
-    </ItemGroup>
-  </Target>
+  <!-- NOTE: The Angular SPA (src/Nexus.Web) is intentionally NOT built from this
+       project file. Earlier revisions hooked an MSBuild target to a nonexistent
+       target name ("ComputeEmittedFilesCore"), so the build silently never ran
+       and a stale wwwroot/ was tracked in git instead. The SPA is now built:
+         - in Docker: by the frontend-build stage of the Dockerfile (dist -> wwwroot)
+         - in CI:     by the "Build Frontend" step of .github/workflows/ci.yml
+         - for local dev: `npm start` in src/Nexus.Web (proxies the API to :5000)
+       wwwroot/ is git-ignored; the gateway serves whatever lives there. -->
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.0" />
