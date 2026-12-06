@@ -1,5 +1,5 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter, withPreloading, NoPreloading, PreloadAllModules } from '@angular/router';
+import { provideRouter, withPreloading, NoPreloading, PreloadAllModules, withHashLocation } from '@angular/router';
 import { provideHttpClient, withInterceptorsFromDi, withInterceptors } from '@angular/common/http';
 import { providePrimeNGConfig } from './core/config/prime-ng.config';
 import { providePrimeNG } from 'primeng/config';
@@ -21,7 +21,13 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     // Route preloading: eagerly loads feature modules in background after app loads
     // Analytics and Settings are lazy-loaded; this preloads them in the background
-    provideRouter(routes, withPreloading(PreloadAllModules)),
+    // Demo builds use hash routing because GitHub Pages cannot rewrite deep
+    // paths to index.html; every hash URL still hits the 200-status root.
+    provideRouter(
+      routes,
+      withPreloading(PreloadAllModules),
+      ...(environment.demo ? [withHashLocation()] : [])
+    ),
     provideHttpClient(
       withInterceptorsFromDi(),
       withInterceptors(apiInterceptors)

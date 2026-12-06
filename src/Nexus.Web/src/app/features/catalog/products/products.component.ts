@@ -108,7 +108,7 @@ import { AdvancedFilterComponent, FilterConfig, FilterOption } from '../../../sh
               <td>
                 <div class="product-cell">
                   <div class="product-thumb">
-                    <img [src]="product.imageUrl || '/assets/placeholder.png'"
+                    <img [src]="product.imageUrl || '/assets/placeholder.svg'"
                          [alt]="product.name"
                          [attr.data-product-id]="product.id"
                          loading="lazy"

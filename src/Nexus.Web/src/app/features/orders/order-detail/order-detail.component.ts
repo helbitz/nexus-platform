@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../../core/api/api.service';
 import { NotificationService } from '../../../shared/services/notification.service';
 import { LoadingService } from '../../../shared/services/loading.service';
@@ -93,11 +93,14 @@ export class OrderDetailComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly loading = inject(LoadingService);
   private readonly notification = inject(NotificationService);
+  private readonly route = inject(ActivatedRoute);
 
   order = signal<any>(null);
 
   ngOnInit(): void {
-    const id = window.location.pathname.split('/').pop();
+    // Use the router param so the component works with both path-based routing
+    // (dev/gateway) and hash routing (static GitHub Pages demo).
+    const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.loadOrder(id);
     }
