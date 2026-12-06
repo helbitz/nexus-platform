@@ -72,28 +72,28 @@ The dev server runs on `http://localhost:4200`.
 
 ## Configuration
 
-Set environment variables in `.env` at the project root:
+API calls are same-origin by default. `src/environments/environment.ts` sets `apiUrl: ''` and `authUrl: '/auth/token'`, so requests go to whichever host serves the SPA (the gateway at `http://localhost:5000`, or `http://localhost:4200` with `proxy.conf.json` forwarding during `npm start`).
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `API_BASE_URL` | Backend API URL | `/api` |
-| `AUTH_DEV_TOKEN_URL` | Dev token endpoint | `/api/auth/dev-token` |
+`src/environments/environment.prod.ts` exists but is not wired into the build (no `fileReplacements`), so production builds also use the same-origin default and must be served by the gateway.
 
 ## API Integration
 
-The frontend communicates with the backend gateway at `/api/*`:
+The frontend talks to the gateway on the same origin (paths are forwarded verbatim, except the catalog routes where the gateway strips the `/catalog` prefix before proxying):
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/catalog/products` | GET | Product list |
-| `/api/catalog/products/{id}` | GET | Product detail |
-| `/api/catalog/products?search={q}` | GET | Search products |
-| `/api/catalog/categories` | GET | Category tree |
-| `/api/catalog/brands` | GET | Brand list |
-| `/api/orders` | GET | Order history |
-| `/api/orders/{id}` | GET | Order detail |
-| `/api/orders` | POST | Create order |
-| `/api/auth/dev-token` | POST | Get dev token |
+| `/catalog/products` | GET | Product list |
+| `/catalog/products/{id}` | GET | Product detail |
+| `/catalog/products?search={q}` | GET | Search products |
+| `/catalog/categories` | GET | Category tree |
+| `/catalog/brands` | GET | Brand list |
+| `/orders` | GET | Order history |
+| `/orders/{id}` | GET | Order detail |
+| `/orders` | POST | Create order |
+| `/orders/{id}/status` | PUT | Update order status |
+| `/analytics/dashboard` | GET | Aggregated dashboard metrics |
+| `/auth/token` | POST | Get a dev JWT token |
+| `/health` | GET | Gateway health check |
 
 ## Features
 
@@ -134,7 +134,7 @@ The frontend communicates with the backend gateway at `/api/*`:
 ### Configuration Validation
 - Environment-specific config validation at application startup
 - Checks for required API endpoints and HTTPS in production
-- Runtime health check integration with `/api/health` endpoint
+- Runtime health check integration with `/health` endpoint
 - System status indicator in header showing backend connectivity
 
 ### Performance

@@ -2,7 +2,7 @@
 import { test as base, expect } from '@playwright/test';
 
 // Custom fixture that mocks authentication
-// In dev mode, the app auto-fetches /api/auth/dev-token
+// In dev mode, the app fetches /auth/token from the gateway
 // For E2E tests, we intercept the token endpoint
 
 // Extend the built-in test with our fixtures
@@ -12,7 +12,7 @@ export const test = base.extend<{
 }>({
   // Intercept auth token endpoint and return a valid token
   mockAuth: [async ({ page }, use) => {
-    await page.route('**/api/auth/dev-token', async (route) => {
+    await page.route('**/auth/token', async (route) => {
       // Return a mock JWT token
       await route.fulfill({
         status: 200,
@@ -24,7 +24,7 @@ export const test = base.extend<{
     });
 
     // Intercept order API calls with mock data
-    await page.route('**/api/orders**', async (route) => {
+    await page.route('**/orders**', async (route) => {
       const url = route.request().url();
       if (url.includes('/status')) {
         await route.fulfill({
@@ -52,7 +52,7 @@ export const test = base.extend<{
     });
 
     // Intercept catalog API calls with mock data
-    await page.route('**/api/catalog/products**', async (route) => {
+    await page.route('**/catalog/products**', async (route) => {
       const url = route.request().url();
       if (url.includes('/search=') || url.includes('search=')) {
         await route.fulfill({
@@ -88,7 +88,7 @@ export const test = base.extend<{
       }
     });
 
-    await page.route('**/api/catalog/categories', async (route) => {
+    await page.route('**/catalog/categories', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -101,7 +101,7 @@ export const test = base.extend<{
       });
     });
 
-    await page.route('**/api/catalog/brands', async (route) => {
+    await page.route('**/catalog/brands', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -112,7 +112,7 @@ export const test = base.extend<{
       });
     });
 
-    await page.route('**/api/analytics/dashboard', async (route) => {
+    await page.route('**/analytics/dashboard', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',

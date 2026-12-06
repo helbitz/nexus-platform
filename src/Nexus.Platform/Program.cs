@@ -67,6 +67,27 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// --- Forward the authenticated caller's claims as headers ---------------
+// YARP 2.2 configuration transforms cannot evaluate claims (the supported
+// RequestHeader transform only takes a literal Set/Values value), so the
+// claim->header mapping documented in docs/05-api-contract.md is applied here
+// before the proxy copies the incoming request headers to the downstream
+// services. Services scope all data by X-Tenant-Id and never trust client input.
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+    {
+        var tenant = context.User.FindFirst("tenant")?.Value;
+        var userId = context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        if (!string.IsNullOrEmpty(tenant))
+            context.Request.Headers["X-Tenant-Id"] = tenant;
+        if (!string.IsNullOrEmpty(userId))
+            context.Request.Headers["X-User-Id"] = userId;
+    }
+
+    await next();
+});
+
 // --- Serve the Angular SPA (built into wwwroot) when present ---
 // The SPA talks to the gateway itself (same origin), so the browser never needs
 // to know about the downstream microservices. API routes (/auth/*, /catalog/*,
@@ -105,8 +126,8 @@ app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "Nexu
 // GET /analytics/dashboard — cross-service aggregate composed by the gateway:
 // order-derived metrics (from the order service) enriched with the catalog's
 // product count. The caller's bearer token and tenant are forwarded downstream.
-var ordersAddress = (builder.Configuration["ReverseProxy:Clusters:orders-cluster:Destinations:orders:Address"] ?? "http://localhost:5002").TrimEnd('/');
-var catalogAddress = (builder.Configuration["ReverseProxy:Clusters:catalog-cluster:Destinations:catalog:Address"] ?? "http://localhost:5001").TrimEnd('/');
+var ordersAddress = (builder.Configuration["ReverseProxy:Clusters:orders-cluster:Destinations:orders:Address"] ?? "http://127.0.0.1:5002").TrimEnd('/');
+var catalogAddress = (builder.Configuration["ReverseProxy:Clusters:catalog-cluster:Destinations:catalog:Address"] ?? "http://127.0.0.1:5001").TrimEnd('/');
 
 static void AttachServiceHeaders(HttpRequestMessage request, HttpContext http, string? tenant)
 {

@@ -149,12 +149,9 @@ jobs:
         working-directory: src/Nexus.Web
         run: npm run build -- --configuration production --aot
 
-      - name: Start dev server and run E2E tests
+      - name: Run E2E tests (Playwright manages the dev server)
         working-directory: src/Nexus.Web
-        run: |
-          npm run start &
-          npx wait-on http://localhost:4200 -t 300000 --verbose
-          npx playwright test --project=chromium --timeout=120000
+        run: npx playwright test --project=chromium --timeout=120000
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
 

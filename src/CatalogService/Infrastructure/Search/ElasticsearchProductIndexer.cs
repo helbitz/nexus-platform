@@ -50,7 +50,10 @@ public sealed class ElasticsearchProductIndexer
             .Query(q => q
                 .Bool(b => b
                     .Must(m => m.Match(mt => mt.Field(p => p.Name).Query(query)))
-                    .Filter(f => f.Term(t => t.Field(p => p.TenantId).Value(tenantId))))),
+                    // TenantId is mapped as text (with a keyword sub-field), so a
+                    // term query against the analyzed field would only match
+                    // tokenized fragments. Filter on the exact keyword value.
+                    .Filter(f => f.Term(t => t.Field(p => p.TenantId.Suffix("keyword")).Value(tenantId))))),
             cancellationToken);
 
         if (!response.IsValidResponse)

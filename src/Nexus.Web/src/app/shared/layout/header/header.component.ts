@@ -24,7 +24,7 @@ import { of, Subject } from 'rxjs';
           <i class="pi pi-bars" aria-hidden="true"></i>
         </button>
         <nav class="breadcrumb" aria-label="breadcrumb">
-          <ng-container *ngFor="let crumb of breadcrumbs; let last = last">
+          <ng-container *ngFor="let crumb of breadcrumbs(); let last = last">
             <a *ngIf="!last" [routerLink]="crumb.route">{{ crumb.label }}</a>
             <span *ngIf="last">{{ crumb.label }}</span>
             <i *ngIf="!last" class="pi pi-chevron-right breadcrumb-separator" aria-hidden="true"></i>
@@ -118,7 +118,7 @@ export class HeaderComponent {
   isUserMenuOpen = signal(false);
   searchTerm = '';
   searchResults = signal<any[]>([]);
-  breadcrumbs: { label: string; route?: string }[] = [];
+  breadcrumbs = signal<{ label: string; route?: string }[]>([]);
   private searchSubject = new Subject<string>();
 
   // Computed signals
@@ -137,7 +137,7 @@ export class HeaderComponent {
       filter((e) => e instanceof NavigationEnd),
       startWith(null!),
       switchMap(() => of(this.buildBreadcrumbs(this.route.root))),
-    ).subscribe((crumbs) => (this.breadcrumbs = crumbs));
+    ).subscribe((crumbs) => this.breadcrumbs.set(crumbs));
 
     // Debounced search
     this.searchSubject.pipe(
@@ -203,23 +203,27 @@ export class HeaderComponent {
   }
 
   private buildBreadcrumbs(route: ActivatedRoute, url: string[] = [], breadcrumbs: { label: string; route?: string }[] = []): { label: string; route?: string }[] {
-    const children: ActivatedRoute[] = route.children;
-    if (children.length === 0) return breadcrumbs;
+    const children: ActivatedRoute[] = route.children ?? [];
 
     for (const child of children) {
-      const routeURL: string = child.snapshot.url.map((segment) => segment.path).join('/');
-      if (routeURL !== 'public') url.push(routeURL);
+      // Route-tree nodes for redirect/lazy routes can be transient; skip any
+      // child whose snapshot has not been initialised instead of dereferencing
+      // undefined (this used to throw on the first navigation event).
+      const snapshot = child?.snapshot;
+      if (!snapshot?.url) continue;
 
-      const label = child.snapshot.data['breadcrumb'] || routeURL;
-      if (!routeURL && breadcrumbs.length === 0) {
-        breadcrumbs.push({ label: 'Dashboard', route: '/dashboard' });
-      }
-      if (routeURL) {
-        breadcrumbs.push({ label, route: `/${url.join('/')}` });
+      const routeURL: string = snapshot.url.map((segment) => segment.path).filter(Boolean).join('/');
+      if (!routeURL) {
+        // Pathless layout route: descend without adding a crumb of its own.
+        return this.buildBreadcrumbs(child, url, breadcrumbs);
       }
 
+      const label = snapshot.data?.['breadcrumb'] || routeURL;
+      url.push(routeURL);
+      breadcrumbs.push({ label, route: `/${url.join('/')}` });
       return this.buildBreadcrumbs(child, url, breadcrumbs);
     }
+
     return breadcrumbs;
   }
 }

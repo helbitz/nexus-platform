@@ -1,4 +1,4 @@
-import { Component, signal, OnInit, inject } from '@angular/core';
+import { Component, signal, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api/api.service';
@@ -32,7 +32,7 @@ import { NotificationService } from '../../shared/services/notification.service'
 
       <!-- Kanban Board View -->
       <div class="kanban-board" *ngIf="viewMode() === 'kanban'">
-        <div class="kanban-column" *ngFor="let column of kanbanColumns">
+        <div class="kanban-column" *ngFor="let column of kanbanColumns()">
           <div class="column-header" [class]="'status-' + column.status">
             <h3>{{ column.title }}</h3>
             <span class="count">{{ column.orders.length }}</span>
@@ -294,13 +294,23 @@ export class OrdersComponent implements OnInit {
     items: [{ productId: 1, sku: 'TEST-1', quantity: 1, unitPrice: 19.99 }],
   };
 
-  kanbanColumns = [
-    { title: 'Pending', status: 'pending', orders: [] as any[] },
-    { title: 'Processing', status: 'processing', orders: [] as any[] },
-    { title: 'Shipped', status: 'shipped', orders: [] as any[] },
-    { title: 'Delivered', status: 'delivered', orders: [] as any[] },
-    { title: 'Cancelled', status: 'cancelled', orders: [] as any[] },
+  private readonly columnDefinitions = [
+    { title: 'Pending', status: 'pending' },
+    { title: 'Processing', status: 'processing' },
+    { title: 'Shipped', status: 'shipped' },
+    { title: 'Delivered', status: 'delivered' },
+    { title: 'Cancelled', status: 'cancelled' },
   ];
+
+  // Derived from the orders signal so the zoneless app re-renders the board
+  // when the list changes; plain arrays mutated outside a signal are invisible
+  // to Angular's change detection (the columns previously always showed 0).
+  readonly kanbanColumns = computed(() =>
+    this.columnDefinitions.map((column) => ({
+      ...column,
+      orders: this.orders().filter((order) => order.status === column.status),
+    }))
+  );
 
   selectedOrder = this.selectedOrderData.asReadonly();
 
@@ -318,17 +328,9 @@ export class OrdersComponent implements OnInit {
           status: o.status || ['pending', 'processing', 'shipped'][i % 3],
         }));
         this.orders.set(mapped);
-        this.updateKanban();
         this.loadingService.hide();
       },
       error: () => this.loadingService.hide(),
-    });
-  }
-
-  updateKanban(): void {
-    const allOrders = this.orders();
-    this.kanbanColumns.forEach((col) => {
-      col.orders = allOrders.filter((o) => o.status === col.status);
     });
   }
 

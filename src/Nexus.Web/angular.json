@@ -30,10 +30,6 @@
                 "input": "public"
               },
               {
-                "glob": "favicon.ico",
-                "input": "src"
-              },
-              {
                 "glob": "manifest.webmanifest",
                 "input": "src"
               }
