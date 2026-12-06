@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { jwtDecode } from 'jwt-decode';
 import { environment } from '../../../environments/environment';
 import { TokenResponse } from '../models';
+import { createDemoToken } from './demo-token';
 
 interface JwtPayload {
   sub: string;
@@ -42,19 +43,38 @@ export class AuthService {
   constructor() {
     // Restore token from localStorage on init, discarding expired sessions so
     // the guard reliably redirects to /login instead of showing a dead shell.
+    if (this.restoreSession()) {
+      return;
+    }
+
+    // Static demo deployments have no gateway: start with a demo session so
+    // visitors land on the dashboard instead of a login screen.
+    if (environment.demo) {
+      const token = createDemoToken();
+      this._token.set(token);
+      this._user.set(jwtDecode<JwtPayload>(token));
+    }
+  }
+
+  /** Restores a persisted, non-expired session. Returns true when restored. */
+  private restoreSession(): boolean {
     const saved = localStorage.getItem('nexus_token');
-    if (saved) {
-      try {
-        const payload = jwtDecode<JwtPayload>(saved);
-        if (payload.exp && payload.exp * 1000 <= Date.now()) {
-          localStorage.removeItem('nexus_token');
-        } else {
-          this._token.set(saved);
-          this._user.set(payload);
-        }
-      } catch {
+    if (!saved) {
+      return false;
+    }
+
+    try {
+      const payload = jwtDecode<JwtPayload>(saved);
+      if (payload.exp && payload.exp * 1000 <= Date.now()) {
         localStorage.removeItem('nexus_token');
+        return false;
       }
+      this._token.set(saved);
+      this._user.set(payload);
+      return true;
+    } catch {
+      localStorage.removeItem('nexus_token');
+      return false;
     }
   }
 

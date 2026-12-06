@@ -5,6 +5,15 @@ import { providePrimeNGConfig } from './core/config/prime-ng.config';
 import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { authInterceptorFn } from './core/api/auth.interceptor';
+import { demoApiInterceptor } from './core/api/demo.interceptor';
+import { environment } from '../environments/environment';
+
+// Demo builds serve the whole API from the in-app mock interceptor, so
+// registering it first short-circuits every request before the auth
+// interceptor and avoids any network calls to a gateway that does not exist.
+const apiInterceptors = environment.demo
+  ? [demoApiInterceptor, authInterceptorFn]
+  : [authInterceptorFn];
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -15,7 +24,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withPreloading(PreloadAllModules)),
     provideHttpClient(
       withInterceptorsFromDi(),
-      withInterceptors([authInterceptorFn])
+      withInterceptors(apiInterceptors)
     ),
     providePrimeNG({
       ripple: true,
